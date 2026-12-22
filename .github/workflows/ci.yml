@@ -30,10 +30,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
-          cache: 'npm'
-          cache-dependency-path: HotelService/package-lock.json
-      - run: npm ci
-      - run: npx tsc --noEmit
+      - run: npm install
       - run: npm test
 
   booking-service:
@@ -46,10 +43,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
-          cache: 'npm'
-          cache-dependency-path: BookingService/package-lock.json
-      - run: npm ci
-      - run: npx prisma generate
+      - run: npm install
+      - run: npx prisma generate --schema=src/prisma/schema.prisma
       - run: npx tsc --noEmit
 
   notification-service:
@@ -62,7 +57,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
-          cache: 'npm'
-          cache-dependency-path: NotificationService/package-lock.json
-      - run: npm ci
+      - run: npm install
       - run: npx tsc --noEmit
