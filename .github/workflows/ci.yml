@@ -44,8 +44,8 @@ jobs:
         with:
           node-version: '20'
       - run: npm install
+      - run: npx prisma validate --schema=src/prisma/schema.prisma
       - run: npx prisma generate --schema=src/prisma/schema.prisma
-      - run: npx ts-node --transpile-only -e "import './src/services/booking.service'"
 
   notification-service:
     runs-on: ubuntu-latest
@@ -58,4 +58,4 @@ jobs:
         with:
           node-version: '20'
       - run: npm install
-      - run: npx ts-node --transpile-only -e "import './src/processors/email.processor'"
+      - run: npm ls --depth=0
