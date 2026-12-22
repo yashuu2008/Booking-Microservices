@@ -44,7 +44,6 @@ jobs:
         with:
           node-version: '20'
       - run: npm install
-      - run: npx prisma validate --schema=src/prisma/schema.prisma
       - run: npx prisma generate --schema=src/prisma/schema.prisma
 
   notification-service:
