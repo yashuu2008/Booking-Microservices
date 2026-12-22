@@ -79,6 +79,7 @@ export class RoomRepository extends BaseRepository<Room> {
             {
                 where: {
                     id: { [Op.in]: roomIds },
+                    bookingId: null,
                 },
             }
         );

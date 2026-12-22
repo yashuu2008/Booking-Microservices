@@ -14,6 +14,7 @@ import { redlock } from '../config/redis.config';
 import { serverConfig } from '../config';
 import { getAvailableRooms, updateBookingIdToRooms } from '../api/hotel.api';
 import { addEmailToQueue } from '../producers/email.producer';
+import logger from '../config/logger.config';
 
 type AvailableRoom = {
     id: number;
@@ -36,23 +37,22 @@ export async function createBookingService(createBookingDTO: CreateBookingDTO) {
         (checkoutDate.getTime() - checkinDate.getTime()) / (1000 * 60 * 60 * 24)
     );
 
-    // 1. Query HotelService for availability
-    const availableRoomsResponse = await getAvailableRooms(
-        createBookingDTO.roomCategoryId,
-        createBookingDTO.checkInDate,
-        createBookingDTO.checkOutDate
-    );
-
-    const availableRooms: AvailableRoom[] = availableRoomsResponse.data || [];
-
-    if (!availableRooms || availableRooms.length < totalNights) {
-        throw new BadRequestError("No available rooms for the selected dates");
-    }
-
-    // 2. Acquire Distributed Lock and Reserve
+    // 1. Acquire Distributed Lock first, then check availability & reserve atomically
     let lock;
     try {
         lock = await redlock.acquire([bookingResource], ttl);
+
+        const availableRoomsResponse = await getAvailableRooms(
+            createBookingDTO.roomCategoryId,
+            createBookingDTO.checkInDate,
+            createBookingDTO.checkOutDate
+        );
+
+        const availableRooms: AvailableRoom[] = availableRoomsResponse.data || [];
+
+        if (!availableRooms || availableRooms.length < totalNights) {
+            throw new BadRequestError("No available rooms for the selected dates");
+        }
 
         const booking = await createBooking({
             userId: createBookingDTO.userId,
@@ -67,7 +67,7 @@ export async function createBookingService(createBookingDTO: CreateBookingDTO) {
         const idempotencyKey = generateIdempotencyKey();
         await createIdempotencyKey(idempotencyKey, booking.id);
 
-        // 3. Mark the rooms reserved in HotelService
+        // 2. Mark the rooms reserved in HotelService
         const roomIds = availableRooms.map((room) => room.id);
         await updateBookingIdToRooms(booking.id, roomIds);
 
@@ -79,11 +79,12 @@ export async function createBookingService(createBookingDTO: CreateBookingDTO) {
         if (error instanceof BadRequestError || error instanceof NotFoundError) {
             throw error;
         }
+        logger.error('Failed to process booking or acquire distributed lock', error);
         throw new InternalServerError('Failed to process booking or acquire distributed lock');
     } finally {
         if (lock) {
             await lock.release().catch((err: any) => {
-                console.error('Error releasing distributed lock:', err);
+                logger.error('Error releasing distributed lock:', err);
             });
         }
     }
@@ -123,7 +124,7 @@ export async function confirmBookingService(idempotencyKey: string) {
             status: booking.status,
         }
     }).catch((err) => {
-        console.error("Failed to enqueue booking confirmation email:", err);
+        logger.error("Failed to enqueue booking confirmation email:", err);
     });
 
     return booking;

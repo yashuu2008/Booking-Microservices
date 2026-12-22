@@ -3,6 +3,7 @@ package router
 import (
 	config "AuthInGo/config/env"
 	"AuthInGo/controllers"
+	"AuthInGo/middlewares"
 	"AuthInGo/utils"
 
 	"github.com/go-chi/chi/v5"
@@ -28,8 +29,8 @@ func SetupRouter(UserRouter Router, RoleRouter Router, OTPRouter Router) *chi.Mu
 	hotelServiceURL := config.GetString("HOTEL_SERVICE_URL", "http://localhost:3000")
 	bookingServiceURL := config.GetString("BOOKING_SERVICE_URL", "http://localhost:3001")
 
-	chiRouter.HandleFunc("/hotelservice/*", utils.ProxyToService(hotelServiceURL, "/hotelservice"))
-	chiRouter.HandleFunc("/bookingservice/*", utils.ProxyToService(bookingServiceURL, "/bookingservice"))
+	chiRouter.With(middlewares.JWTAuthMiddleware).HandleFunc("/hotelservice/*", utils.ProxyToService(hotelServiceURL, "/hotelservice"))
+	chiRouter.With(middlewares.JWTAuthMiddleware).HandleFunc("/bookingservice/*", utils.ProxyToService(bookingServiceURL, "/bookingservice"))
 
 	UserRouter.Register(chiRouter)
 	RoleRouter.Register(chiRouter)

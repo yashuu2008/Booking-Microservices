@@ -12,6 +12,7 @@ export const getAvailableRooms = async (roomCategoryId: number, checkInDate: str
             checkInDate,
             checkOutDate
         },
+        timeout: 5000,
     });
 
     return response.data;
@@ -21,6 +22,8 @@ export const updateBookingIdToRooms = async (bookingId: number, roomIds: number[
     const response = await axios.post(`${getBaseHotelUrl()}/rooms/update-booking-id`, {
         bookingId,
         roomIds
+    }, {
+        timeout: 5000,
     });
 
     return response.data;
